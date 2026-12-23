@@ -66,13 +66,6 @@ Depois escolha **Só ver** ou **Ver e tocar** no Tato e peça, por exemplo: *"ab
 
 ## Como funciona
 
-```mermaid
-flowchart LR
-    iPhone -- "imagem, por AirPlay" --> UxPlay --> Tato
-    Tato -- "toque e teclado, por Bluetooth" --> iPhone
-    IA["Claude Code, Codex"] <-- "MCP, no próprio PC" --> Tato
-```
-
 - **Imagem:** o [UxPlay](https://github.com/FDH2/UxPlay) recebe o AirPlay em um processo separado, e o Tato encaixa o vídeo na janela.
 - **Toque:** para o iPhone, o PC vira um mouse e um teclado Bluetooth comuns.
 - **IA:** o `Tato.exe --mcp` conversa com a janela aberta por um canal local do Windows.
