@@ -1,0 +1,9 @@
+/Tato.exe
+/dist/
+/receptor/pronto/
+*.log
+receptor.txt
+receptor-indice.bin
+iphones-autorizados.txt
+pareado.txt
+cursor-ok.txt

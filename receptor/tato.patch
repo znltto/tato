@@ -1,0 +1,71 @@
+diff --git a/lib/mdnsd/mdnsd.c b/lib/mdnsd/mdnsd.c
+index 97a1ba6..2347e7a 100644
+--- a/lib/mdnsd/mdnsd.c
++++ b/lib/mdnsd/mdnsd.c
+@@ -480,8 +480,14 @@ static int mdns_open_socket4(uint32_t iface_addr)
+ {
+     int fd;
+     int one = 1;
++#ifdef _WIN32
++    /* Winsock expects DWORD values for these options */
++    DWORD ttl = 255;
++    DWORD loop = 1;
++#else
+     unsigned char ttl = 255;
+     unsigned char loop = 1;
++#endif
+     struct sockaddr_in addr;
+     struct ip_mreq mreq;
+ 
+@@ -721,8 +727,10 @@ static void mdns_send_packet4(mdnsd_t *mdnsd, const mdns_packet_t *packet,
+         inet_pton(AF_INET, MDNS_ADDR4, &addr.sin_addr);
+     }
+ 
+-    sendto(mdnsd->sock_fd4, (const char *) packet->bytes, (int) packet->length, 0,
+-           (struct sockaddr *) &addr, sizeof(addr));
++    if (sendto(mdnsd->sock_fd4, (const char *) packet->bytes, (int) packet->length, 0,
++               (struct sockaddr *) &addr, sizeof(addr)) == -1) {
++        fprintf(stderr, "mdnsd: sendto failed, error %d\n", (int) SOCKET_GET_ERROR());
++    }
+ }
+ 
+ static void mdns_send_packet6(mdnsd_t *mdnsd, const mdns_packet_t *packet,
+diff --git a/renderers/audio_renderer.c b/renderers/audio_renderer.c
+index e3b4620..56acd0b 100644
+--- a/renderers/audio_renderer.c
++++ b/renderers/audio_renderer.c
+@@ -71,8 +71,8 @@ static const char aac_eld_caps[] ="audio/mpeg,mpegversion=(int)4,channels=(int)2
+ static gboolean check_plugins (void)
+ {
+     GstRegistry *registry = NULL;
+-    const gchar *needed[] = { "app", "libav", "playback", "autodetect", "videoparsersbad",  NULL};
+-    const gchar *gst[] = {"plugins-base", "libav", "plugins-base", "plugins-good", "plugins-bad", NULL};
++    const gchar *needed[] = { "app", "playback", "autodetect", "videoparsersbad",  NULL}  /* Tato: sem som, dispensa o libav */;
++    const gchar *gst[] = { "plugins-base", "plugins-base", "plugins-good", "plugins-bad", NULL };
+     registry = gst_registry_get ();
+     gboolean ret = TRUE;
+     for (int i = 0; i < g_strv_length ((gchar **) needed); i++) {
+diff --git a/uxplay.cpp b/uxplay.cpp
+index 86e84cc..e0190a8 100644
+--- a/uxplay.cpp
++++ b/uxplay.cpp
+@@ -2859,6 +2859,19 @@ extern "C" void audio_process (void *cls, raop_ntp_t *ntp, audio_decode_struct *
+ }
+ 
+ extern "C" void video_process (void *cls, raop_ntp_t *ntp, video_decode_struct *data) {
++    /* Tato: quadros recebidos por segundo, um aviso por segundo (TATO_FPS n) */
++    static uint64_t fps_start = 0;
++    static int fps_count = 0;
++    uint64_t fps_now = get_local_time();
++    if (!fps_start) fps_start = fps_now;
++    if (fps_now - fps_start >= SECOND_IN_NSECS) {
++        printf("TATO_FPS %d\n", (int) (fps_count * (double) SECOND_IN_NSECS / (fps_now - fps_start) + 0.5));
++        fflush(stdout);
++        fps_count = 0;
++        fps_start = fps_now;
++    }
++    fps_count++;
++
+     if (dump_video) {
+         dump_video_to_file(data->data, data->data_len);
+     }
